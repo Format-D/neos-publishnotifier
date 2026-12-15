@@ -147,7 +147,7 @@ class Notifier
 			}
 
 			$client = new Client($postTo['webhookUrl'], $postTo['clientSettings'] ?? []);
-			$client->createMessage()->send($message);
+			$client->send($message);
 		}
 	}
 }
