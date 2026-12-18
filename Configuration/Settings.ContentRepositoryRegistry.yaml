@@ -1,0 +1,9 @@
+Neos:
+  ContentRepositoryRegistry:
+    presets:
+      'default':
+        projections:
+          'Neos.Neos:PendingChangesProjection':
+            catchUpHooks:
+              'CodeQ.PublishNotifier:Notifier':
+                factoryObjectName: CodeQ\PublishNotifier\CatchUpHook\PublishNotifierCatchUpHookFactory

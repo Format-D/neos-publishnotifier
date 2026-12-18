@@ -9,21 +9,51 @@ Simply install the package via composer:
 composer require codeq/publishnotifier
 ```
 
-Make sure your site has `Neos.Flow.http.baseUri` setting set, so your reviewers would get correct urls. If you don't want to do this, you can manually set the domain in the message text like this: 
+## Compatibility
 
-`Please review the changes and publish to live: https://example.com/%3$s'`
+This version requires Neos 9. For Neos 8 and older, use an earlier release.
+
+With Neos 9 the notifications are sent by a catch-up hook on the pending changes projection
+(`Neos.Neos:PendingChangesProjection`) of the `default` content repository. To use the package with another content
+repository, register the hook for its preset as in `Configuration/Settings.ContentRepositoryRegistry.yaml`.
+
+Notifications are not sent while the content repository is set up or its projections are replayed. A failed
+notification is logged and does not affect the publication.
+
+## When to notify
+
+```yaml
+CodeQ:
+  PublishNotifier:
+    notify:
+      internalWorkspace:
+        onFirstChange: true       # publishing to a shared workspace WITHOUT unpublished changes
+        onAdditionalChange: false # publishing to a shared workspace WITH unpublished changes
+      publicWorkspace: false      # publishing to the live workspace
+```
+
+Publishing to a personal workspace never sends a notification.
+
+## Message placeholders
+
+The email subject, email body and Slack message are `sprintf` formats with these placeholders:
+
+- `%1$s`: the name of the user who published
+- `%2$s`: the title of the target workspace
+- `%3$s`: the absolute URL of the workspace review in the Neos workspace module
+
+The URL is built from `Neos.Flow.http.baseUri`. If it is not set, the URL of the current request is used.
 
 ## Configuration for email notifications
 
-In order to send messages to emails you need to configure the [neos/swiftmailer](https://swiftmailer-for-flow.readthedocs.io/en/latest/) credentials 
-
-Then you need to configure the target email addresses, together with the email content:
+Emails are sent with [neos/symfonymailer](https://github.com/neos/symfonymailer). Configure its DSN first,
+then the target email addresses together with the email content:
  
 ```yaml
 CodeQ:
   PublishNotifier:
     email:
-      enabled: false
+      enabled: true
       senderName: 'Neos'
       senderAddress: 'no-reply@neos-server.com'
       notifyEmails:
@@ -31,7 +61,7 @@ CodeQ:
       subject: '%1$s has published changes'
       body: |+
         %1$s has published changes to the private workspace %2$s.
-        Please review the changes and publish to live: %3$s'
+        Please review the changes and publish to live: %3$s
 ```
 
 ## Configuration for slack messages
@@ -44,17 +74,17 @@ As the incoming webhooks are treated as Slack Apps they are bound to a single ch
 CodeQ:
   PublishNotifier:
     slack:
-      enabled: false
-      postTo: []
+      enabled: true
+      postTo:
         myExampleTarget:
           webhookUrl: 'https://hooks.slack.com/services/...'
           clientSettings: [] # additional client configurations
       message: |+
-        %1$s has published changes to the private workspace %2$s.
-        Please review the changes and publish to live: %3$s'
+        *%1$s* has published changes to the workspace *%2$s*.
+        Please review the changes and publish to live: <%3$s|here>
 ```
 
-Read more about the possible client settings and options here: https://github.com/maknz/slack#settings
+Messages are sent with [alek13/slack](https://github.com/php-slack/slack). Read more about the possible client settings here: https://github.com/php-slack/slack#settings
 
 
 ## Possible Improvements
